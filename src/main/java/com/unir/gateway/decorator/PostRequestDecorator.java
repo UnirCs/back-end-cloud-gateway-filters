@@ -1,6 +1,6 @@
 package com.unir.gateway.decorator;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.unir.gateway.model.GatewayRequest;
 import lombok.NonNull;
 import lombok.SneakyThrows;

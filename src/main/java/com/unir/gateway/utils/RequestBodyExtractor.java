@@ -1,10 +1,12 @@
 package com.unir.gateway.utils;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.unir.gateway.model.GatewayRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.bouncycastle.util.Strings;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.HttpHeaders;
@@ -23,7 +25,14 @@ import java.util.concurrent.atomic.AtomicReference;
 @RequiredArgsConstructor
 public class RequestBodyExtractor {
 
-    private final ObjectMapper objectMapper;
+    /**
+     * Mapper propio en lugar de un bean: el JsonMapper autoconfigurado por Spring Boot es
+     * @Primary y ganaría la inyección. Jackson 3 desactiva FAIL_ON_UNKNOWN_PROPERTIES por
+     * defecto, así que se reactiva para mantener el comportamiento que había con Jackson 2.
+     */
+    private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build();
 
     /**
      * This method extracts the body of the request and converts it into a GatewayRequest object.
@@ -43,7 +52,7 @@ public class RequestBodyExtractor {
         Flux<DataBuffer> cachedFlux = Flux.defer(() -> Flux.just(buffer.split(buffer.readableByteCount())));
         String rawRequest = getRawRequest(cachedFlux);
         DataBufferUtils.release(buffer);
-        GatewayRequest request = objectMapper.readValue(rawRequest, GatewayRequest.class);
+        GatewayRequest request = OBJECT_MAPPER.readValue(rawRequest, GatewayRequest.class);
         request.setExchange(exchange);
 
         // Set headers -- Needed: https://github.com/spring-cloud/spring-cloud-gateway/issues/894
